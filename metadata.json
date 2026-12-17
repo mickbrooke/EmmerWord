@@ -1,0 +1,6 @@
+{
+  "name": "EmmerWord",
+  "description": "An Emmerdale-themed word swipe puzzle featuring characters, places, and village lore from the full history of Emmerdale & Emmerdale Farm (1972–present).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
