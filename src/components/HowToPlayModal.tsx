@@ -83,10 +83,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             </span>
             <div>
               <p className="font-semibold text-slate-900 dark:text-white">
-                Hints &amp; Era Levels
+                Hints &amp; Endless Run
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Tap the golden <strong>Hint</strong> bulb in the top bar to reveal a letter, or tap the level number badge to jump between Emmerdale eras!
+                Tap the golden <strong>Hint</strong> bulb in the top bar to reveal a letter, or tap the level number badge to view your endless run or start a brand-new randomized run!
               </p>
             </div>
           </div>

@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sparkles, Volume2, VolumeX, Lightbulb } from 'lucide-react';
+import pkg from '../../package.json';
+
+const APP_VERSION = `v${pkg.version}`;
 
 interface ReefHeaderProps {
   levelNumber: number;
@@ -22,23 +25,38 @@ export const ReefHeader: React.FC<ReefHeaderProps> = ({
   onOpenLevelSelect,
   onHint
 }) => {
+  const [showVersion, setShowVersion] = useState(false);
+
+  useEffect(() => {
+    if (!showVersion) return;
+    const timer = setTimeout(() => setShowVersion(false), 3500);
+    return () => clearTimeout(timer);
+  }, [showVersion]);
+
   return (
     <header className="w-full shrink-0 px-3 xs:px-4 pt-2.5 pb-1 flex items-center justify-between select-none">
       {/* Left: Round Level Number Badge + Title & Subtitle */}
-      <div className="flex items-center gap-2 xs:gap-2.5">
+      <div className="flex items-center gap-2 xs:gap-2.5 relative">
         <button
           onClick={onOpenLevelSelect}
-          title="Select Level"
-          className="w-9 h-9 xs:w-10 xs:h-10 rounded-full bg-[#fbb01b] hover:brightness-105 text-slate-950 font-black text-lg xs:text-xl flex items-center justify-center shadow-md active:scale-95 transition-all cursor-pointer shrink-0 font-display"
+          title="Endless Run & New Game"
+          className={`w-9 h-9 xs:w-10 xs:h-10 rounded-full bg-[#fbb01b] hover:brightness-105 text-slate-950 font-black flex items-center justify-center shadow-md active:scale-95 transition-all cursor-pointer shrink-0 font-display ${
+            levelNumber >= 100 ? 'text-xs xs:text-sm' : 'text-lg xs:text-xl'
+          }`}
         >
           {levelNumber}
         </button>
 
-        <div className="flex flex-col justify-center leading-none min-w-0">
+        <div className="flex flex-col justify-center leading-none min-w-0 relative">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-sm xs:text-lg sm:text-xl font-black tracking-tight text-white font-display">
+            <button
+              type="button"
+              onClick={() => setShowVersion((prev) => !prev)}
+              title="Show EmmerWord version"
+              className="text-sm xs:text-lg sm:text-xl font-black tracking-tight text-white font-display hover:text-amber-300 active:scale-95 transition-all cursor-pointer text-left"
+            >
               EmmerWord
-            </h1>
+            </button>
             <span className="px-1.5 xs:px-2 py-0.5 rounded-full bg-[#ff0055] text-white text-[9px] xs:text-[10px] font-black tracking-wider uppercase shadow-xs shrink-0">
               {packName}
             </span>
@@ -46,6 +64,16 @@ export const ReefHeader: React.FC<ReefHeaderProps> = ({
           <span className="text-cyan-200 text-[10px] xs:text-xs font-semibold mt-1 truncate">
             {subtitle}
           </span>
+
+          {showVersion && (
+            <button
+              type="button"
+              onClick={() => setShowVersion(false)}
+              className="absolute top-full left-0 mt-1.5 z-50 px-2.5 py-1 rounded-lg bg-[#032a48]/95 border border-amber-400/50 text-amber-200 text-[11px] font-bold shadow-xl backdrop-blur-md whitespace-nowrap cursor-pointer"
+            >
+              EmmerWord <span className="font-mono text-white">{APP_VERSION}</span>
+            </button>
+          )}
         </div>
       </div>
 

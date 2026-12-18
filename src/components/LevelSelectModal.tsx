@@ -1,22 +1,30 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, HelpCircle, Trophy } from 'lucide-react';
-import { REEF_LEVELS, ReefLevel } from '../data/reefLevels.ts';
+import { X, HelpCircle, Trophy, Shuffle, CheckCircle2, Sparkles } from 'lucide-react';
+import { ReefLevel } from '../data/reefLevels.ts';
 
 interface LevelSelectModalProps {
   isOpen: boolean;
   onClose: () => void;
+  levels: ReefLevel[];
+  completedLevelIds: Set<number>;
   currentLevelId: number;
   onSelectLevel: (levelId: number) => void;
+  onGenerateNextPuzzle: () => void;
+  onStartNewRun: () => void;
   onOpenHowToPlay: () => void;
 }
 
 export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
   isOpen,
   onClose,
+  levels,
+  completedLevelIds,
   currentLevelId,
   onSelectLevel,
-  onOpenHowToPlay
+  onGenerateNextPuzzle,
+  onStartNewRun,
+  onOpenHowToPlay,
 }) => {
   if (!isOpen) return null;
 
@@ -33,7 +41,12 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
           <div className="flex items-center justify-between pb-3 border-b border-sky-600/30 shrink-0">
             <div className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-amber-400" />
-              <h2 className="text-lg font-black font-display text-white">Select Level</h2>
+              <div>
+                <h2 className="text-lg font-black font-display text-white leading-tight">Endless Run</h2>
+                <p className="text-[11px] text-sky-300/80">
+                  {completedLevelIds.size} cleared · randomized every run
+                </p>
+              </div>
             </div>
             <button
               onClick={onClose}
@@ -43,10 +56,37 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
             </button>
           </div>
 
-          {/* Levels Grid */}
+          {/* Quick Actions: Generate Next Puzzle & New Randomized Run */}
+          <div className="grid grid-cols-2 gap-2 pt-3 shrink-0">
+            <button
+              onClick={() => {
+                onGenerateNextPuzzle();
+                onClose();
+              }}
+              className="py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>New Puzzle</span>
+            </button>
+
+            <button
+              onClick={() => {
+                onStartNewRun();
+                onClose();
+              }}
+              className="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white font-bold text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5 shrink-0" />
+              <span>New Run</span>
+            </button>
+          </div>
+
+          {/* Levels Generated in Current Run (newest at top for easy scrolling on long runs) */}
           <div className="flex-1 min-h-0 overflow-y-auto py-3 space-y-2 pr-1">
-            {REEF_LEVELS.map((lvl: ReefLevel) => {
+            {[...levels].reverse().map((lvl: ReefLevel) => {
               const isCurrent = lvl.id === currentLevelId;
+              const isCompleted = completedLevelIds.has(lvl.id);
+
               return (
                 <button
                   key={lvl.id}
@@ -85,11 +125,16 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  {isCurrent && (
-                    <span className="text-[10px] uppercase tracking-wider font-extrabold text-amber-400 bg-amber-400/20 px-2 py-0.5 rounded">
-                      Current
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isCompleted && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    )}
+                    {isCurrent && (
+                      <span className="text-[10px] uppercase tracking-wider font-extrabold text-amber-400 bg-amber-400/20 px-2 py-0.5 rounded">
+                        Current
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -107,7 +152,7 @@ export const LevelSelectModal: React.FC<LevelSelectModalProps> = ({
               <HelpCircle className="w-4 h-4 text-amber-400" />
               <span>How To Play Rules</span>
             </button>
-            <span className="text-[10px] text-sky-400">EmmerWord · Full History</span>
+            <span className="text-[10px] text-sky-400">EmmerWord · Endless</span>
           </div>
         </motion.div>
       </div>

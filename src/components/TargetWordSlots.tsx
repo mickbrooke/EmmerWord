@@ -15,21 +15,32 @@ export const TargetWordSlots: React.FC<TargetWordSlotsProps> = ({
   onWordClick
 }) => {
   const count = targetWords.length;
+  const maxWordLength = targetWords.reduce((max, w) => Math.max(max, w.length), 3);
 
   const containerGap =
     count >= 7 ? 'gap-1' : count === 6 ? 'gap-1 xs:gap-1.5' : count <= 4 ? 'gap-2 xs:gap-2.5' : 'gap-1.5 xs:gap-2';
 
+  const rowGap = maxWordLength >= 8 ? 'gap-1 xs:gap-1.5' : 'gap-1.5 xs:gap-2';
+
   const slotSize =
-    count >= 7
+    maxWordLength >= 9
+      ? 'w-7 h-8 xs:w-8 xs:h-9 sm:w-9 sm:h-10 rounded-lg text-sm sm:text-base'
+      : maxWordLength === 8 || count >= 7
       ? 'w-8 h-8 xs:w-9 xs:h-9 sm:w-10 sm:h-10 rounded-xl text-base sm:text-lg'
-      : count === 6
+      : maxWordLength === 7 || count === 6
       ? 'w-9 h-9 xs:w-10 xs:h-10 sm:w-11 sm:h-11 rounded-xl text-lg sm:text-xl'
       : count <= 4
       ? 'w-11 h-11 xs:w-12 xs:h-12 sm:w-13 sm:h-13 rounded-2xl text-xl sm:text-2xl'
       : 'w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 rounded-2xl text-xl sm:text-2xl';
 
   const hintTextSize =
-    count >= 7 ? 'text-sm xs:text-base' : count === 6 ? 'text-base xs:text-lg' : 'text-lg xs:text-xl';
+    maxWordLength >= 9
+      ? 'text-xs xs:text-sm'
+      : maxWordLength === 8 || count >= 7
+      ? 'text-sm xs:text-base'
+      : maxWordLength === 7 || count === 6
+      ? 'text-base xs:text-lg'
+      : 'text-lg xs:text-xl';
 
   return (
     <div className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center py-1.5 px-2 ${containerGap} select-none overflow-hidden`}>
@@ -42,7 +53,7 @@ export const TargetWordSlots: React.FC<TargetWordSlotsProps> = ({
             key={word}
             layout
             onClick={() => isFound && onWordClick?.(word)}
-            className={`flex items-center justify-center gap-1.5 xs:gap-2 transition-all ${
+            className={`flex items-center justify-center ${rowGap} transition-all ${
               isFound ? 'cursor-pointer hover:scale-102' : ''
             }`}
           >

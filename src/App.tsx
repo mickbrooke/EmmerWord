@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { ReefHeader } from './components/ReefHeader.tsx';
 import { TargetWordSlots } from './components/TargetWordSlots.tsx';
 import { ReefDock, DockTile } from './components/ReefDock.tsx';
@@ -12,7 +12,7 @@ import { LevelCompleteModal } from './components/LevelCompleteModal.tsx';
 import { LevelSelectModal } from './components/LevelSelectModal.tsx';
 import { HowToPlayModal } from './components/HowToPlayModal.tsx';
 import { WordDetailModal } from './components/WordDetailModal.tsx';
-import { getLevel, getRemainingTileUsage, ReefLevel } from './data/reefLevels.ts';
+import { generateEndlessLevel, getRemainingTileUsage, ReefLevel } from './data/reefLevels.ts';
 import { validateWordSubmission, getWordDefinition, DICTIONARY_WORD_COUNT } from './data/dictionary.ts';
 import { calculateWordScore } from './utils/scoring.ts';
 import { soundEffects } from './utils/audio.ts';
@@ -21,9 +21,19 @@ import { FoundWordEntry, ScoreBreakdown } from './types.ts';
 import { motion, AnimatePresence } from 'motion/react';
 
 export default function App() {
-  // Current Level: starts at Level 1 ("Emmerdale Farm (1972)")
+  // Endless randomized run: generates a brand-new randomized puzzle on every run & level
+  const [runNumber, setRunNumber] = useState<number>(1);
+  const [runLevels, setRunLevels] = useState<ReefLevel[]>(() => [generateEndlessLevel(1)]);
   const [levelId, setLevelId] = useState<number>(1);
-  const currentLevel: ReefLevel = useMemo(() => getLevel(levelId), [levelId]);
+  const [completedLevelIds, setCompletedLevelIds] = useState<Set<number>>(() => new Set());
+
+  // Track recently used Emmerdale target words so each run explores the entire dictionary before cycling
+  const recentWordsRef = useRef<Set<string>>(new Set(runLevels[0]?.targetWords ?? []));
+
+  const currentLevel: ReefLevel = useMemo(
+    () => runLevels.find((l) => l.id === levelId) ?? runLevels[0],
+    [runLevels, levelId]
+  );
 
   // Selected tile IDs forming the current word in the preview tray
   const [selectedTileIds, setSelectedTileIds] = useState<number[]>([]);
@@ -51,8 +61,8 @@ export default function App() {
   // Discovered bonus words for this level
   const [bonusWords, setBonusWords] = useState<FoundWordEntry[]>([]);
 
-  // Total player score (initialized to 1940 pts matching the screenshot)
-  const [score, setScore] = useState<number>(1940);
+  // Total player score
+  const [score, setScore] = useState<number>(0);
 
   // Hints revealed: map of target word -> set of revealed letter indices
   const [revealedHints, setRevealedHints] = useState<Record<string, Set<number>>>({});
@@ -84,15 +94,63 @@ export default function App() {
     }, 1800);
   }, []);
 
-  // Set up board when switching levels
-  const loadLevel = useCallback((lvlId: number) => {
-    setLevelId(lvlId);
+  const resetBoardState = useCallback(() => {
     setSelectedTileIds([]);
     setFoundTargetWords(new Set());
     setBonusWords([]);
     setRevealedHints({});
     setIsLevelCompleteOpen(false);
   }, []);
+
+  // Switch to a level already generated in this run
+  const loadLevel = useCallback((lvlId: number) => {
+    setLevelId(lvlId);
+    resetBoardState();
+  }, [resetBoardState]);
+
+  // Generate and append a brand-new randomized Emmerdale puzzle for the next level
+  const appendAndLoadFreshLevel = useCallback(() => {
+    const latest = runLevels[runLevels.length - 1];
+    const nextId = (latest?.id ?? 0) + 1;
+
+    if (recentWordsRef.current.size > 260) {
+      recentWordsRef.current.clear();
+    }
+
+    const freshLevel = generateEndlessLevel(nextId, {
+      previousTargetCount: latest?.targetWords.length,
+      previousBgImage: latest?.backgroundImage,
+      recentWords: recentWordsRef.current,
+    });
+
+    for (const w of freshLevel.targetWords) {
+      recentWordsRef.current.add(w);
+    }
+
+    setRunLevels((prev) => [...prev, freshLevel]);
+    setLevelId(nextId);
+    resetBoardState();
+  }, [runLevels, resetBoardState]);
+
+  // Start a completely fresh randomized run from Level 1
+  const handleStartNewRun = useCallback(() => {
+    recentWordsRef.current.clear();
+    const firstLevel = generateEndlessLevel(1, {
+      previousBgImage: currentLevel.backgroundImage,
+      recentWords: recentWordsRef.current,
+    });
+    for (const w of firstLevel.targetWords) {
+      recentWordsRef.current.add(w);
+    }
+
+    setRunNumber((prev) => prev + 1);
+    setRunLevels([firstLevel]);
+    setCompletedLevelIds(new Set());
+    setLevelId(1);
+    setScore(0);
+    resetBoardState();
+    showToast('New randomized Emmerdale run started!', 'success');
+  }, [currentLevel.backgroundImage, resetBoardState, showToast]);
 
   // The active word currently in the preview tray
   const currentWord = useMemo(() => {
@@ -138,6 +196,7 @@ export default function App() {
 
       // Check if all target words are found!
       if (nextFound.size === currentLevel.targetWords.length) {
+        setCompletedLevelIds((prev) => new Set(prev).add(currentLevel.id));
         soundEffects.playLevelComplete();
         setTimeout(() => {
           fireMilestoneConfetti();
@@ -185,7 +244,7 @@ export default function App() {
       setShakeTray(prev => prev + 1);
       setSelectedTileIds([]);
     }
-  }, [dockTiles, currentLevel.targetWords, foundTargetWords, bonusWords, showToast]);
+  }, [dockTiles, currentLevel.id, currentLevel.targetWords, foundTargetWords, bonusWords, showToast]);
 
   // Sound toggle
   const handleToggleSound = useCallback(() => {
@@ -232,11 +291,16 @@ export default function App() {
     });
   }, []);
 
-  // Advance to next level
+  // Advance to next level (generates a fresh randomized puzzle whenever reaching a new frontier)
   const handleNextLevel = useCallback(() => {
     const nextId = levelId + 1;
-    loadLevel(nextId);
-  }, [levelId, loadLevel]);
+    const existingNext = runLevels.find((l) => l.id === nextId);
+    if (existingNext) {
+      loadLevel(nextId);
+    } else {
+      appendAndLoadFreshLevel();
+    }
+  }, [levelId, runLevels, loadLevel, appendAndLoadFreshLevel]);
 
   // Replay current level
   const handleReplayLevel = useCallback(() => {
@@ -249,7 +313,7 @@ export default function App() {
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
         <AnimatePresence mode="sync">
           <motion.div
-            key={`bg-level-${currentLevel.id}`}
+            key={`bg-run-${runNumber}-level-${currentLevel.id}`}
             initial={{ opacity: 0, scale: 1.04 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
@@ -381,8 +445,12 @@ export default function App() {
       <LevelSelectModal
         isOpen={isLevelSelectOpen}
         onClose={() => setIsLevelSelectOpen(false)}
+        levels={runLevels}
+        completedLevelIds={completedLevelIds}
         currentLevelId={currentLevel.id}
         onSelectLevel={loadLevel}
+        onGenerateNextPuzzle={appendAndLoadFreshLevel}
+        onStartNewRun={handleStartNewRun}
         onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
       />
 
