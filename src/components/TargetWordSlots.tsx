@@ -14,8 +14,25 @@ export const TargetWordSlots: React.FC<TargetWordSlotsProps> = ({
   revealedHints,
   onWordClick
 }) => {
+  const count = targetWords.length;
+
+  const containerGap =
+    count >= 7 ? 'gap-1' : count === 6 ? 'gap-1 xs:gap-1.5' : count <= 4 ? 'gap-2 xs:gap-2.5' : 'gap-1.5 xs:gap-2';
+
+  const slotSize =
+    count >= 7
+      ? 'w-8 h-8 xs:w-9 xs:h-9 sm:w-10 sm:h-10 rounded-xl text-base sm:text-lg'
+      : count === 6
+      ? 'w-9 h-9 xs:w-10 xs:h-10 sm:w-11 sm:h-11 rounded-xl text-lg sm:text-xl'
+      : count <= 4
+      ? 'w-11 h-11 xs:w-12 xs:h-12 sm:w-13 sm:h-13 rounded-2xl text-xl sm:text-2xl'
+      : 'w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 rounded-2xl text-xl sm:text-2xl';
+
+  const hintTextSize =
+    count >= 7 ? 'text-sm xs:text-base' : count === 6 ? 'text-base xs:text-lg' : 'text-lg xs:text-xl';
+
   return (
-    <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center py-2 px-2 gap-1.5 xs:gap-2 select-none overflow-hidden">
+    <div className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center py-1.5 px-2 ${containerGap} select-none overflow-hidden`}>
       {targetWords.map((word) => {
         const isFound = foundWordsSet.has(word);
         const hintsForWord = revealedHints[word] || new Set<number>();
@@ -44,7 +61,7 @@ export const TargetWordSlots: React.FC<TargetWordSlotsProps> = ({
                       damping: 25,
                       delay: index * 0.05
                     }}
-                    className="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#FFFDF7] text-slate-900 shadow-[0_3px_0_#d97706] border border-[#fde68a] flex items-center justify-center font-display font-black text-xl sm:text-2xl"
+                    className={`${slotSize} bg-[#FFFDF7] text-slate-900 shadow-[0_3px_0_#d97706] border border-[#fde68a] flex items-center justify-center font-display font-black`}
                   >
                     {char}
                   </motion.div>
@@ -54,10 +71,10 @@ export const TargetWordSlots: React.FC<TargetWordSlotsProps> = ({
               return (
                 <div
                   key={`${word}-${index}`}
-                  className="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-950/55 border-2 border-white/45 shadow-lg backdrop-blur-sm flex items-center justify-center transition-all"
+                  className={`${slotSize} bg-slate-950/55 border-2 border-white/45 shadow-lg backdrop-blur-sm flex items-center justify-center transition-all`}
                 >
                   {isHinted ? (
-                    <span className="font-display font-black text-lg xs:text-xl text-amber-300 drop-shadow-sm animate-pulse">
+                    <span className={`font-display font-black ${hintTextSize} text-amber-300 drop-shadow-sm animate-pulse`}>
                       {char}
                     </span>
                   ) : null}
